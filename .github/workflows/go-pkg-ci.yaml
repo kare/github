@@ -3,20 +3,25 @@ on:
   workflow_call:
     inputs:
       staticcheckversion:
-        description: Staticcheck version.
+        description: >-
+          Staticcheck version. 2026.1 needs Go 1.25 and 2026.2
+          needs Go 1.26; 2025.1.1 builds with Go 1.24.
         type: string
         required: true
 jobs:
   build:
     name: Build
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       matrix:
         os:
           - ubuntu-latest
     steps:
-      - uses: actions/checkout@v6.0.2
-      - uses: actions/setup-go@v6.1.0
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: go.mod
           check-latest: true
@@ -41,7 +46,7 @@ jobs:
           go tool cover -func $coverage_file
           go tool cover -html $coverage_file -o "$RUNNER_TEMP/unit-test-coverage.html"
       - name: Upload unit test coverage report
-        uses: actions/upload-artifact@v5.0.0
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: unit-test-coverage
           path: ${{ runner.temp }}/unit-test-coverage.html
@@ -52,23 +57,19 @@ jobs:
           go tool cover -func $coverage_file
           go tool cover -html $coverage_file -o "$RUNNER_TEMP/integration-test-coverage.html"
       - name: Upload integration test coverage report
-        uses: actions/upload-artifact@v5.0.0
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: integration-test-coverage
           path: ${{ runner.temp }}/integration-test-coverage.html
-      - name: Build with race detector
-        run: go build -race
-      - name: Run unit tests with race detector
+      - name: Run tests with race detector
         run: go test -race ./...
       - name: Run vet
         run: go vet ./...
       - name: Run staticcheck
-        uses: dominikh/staticcheck-action@v1.4.0
+        uses: dominikh/staticcheck-action@v1.4.1
         with:
           version: ${{ inputs.staticcheckversion }}
           install-go: false
-      - name: Check source is go fmted
-        run: diff -u <(gofmt -d ./) <(echo -n)
       - name: Check source is go fmt simplified
         run: diff -u <(gofmt -s -d ./) <(echo -n)
       - name: Check running go mod tidy doesn't generate changes
