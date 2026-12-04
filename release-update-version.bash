@@ -26,6 +26,6 @@ if test -z "$version"; then
 	exit 1
 fi
 
-sed -i '' -e 's#^    uses: kare/github/\.github/workflows/go-pkg-ci\.yaml@v.*$#    uses: kare/github/.github/workflows/go-pkg-ci.yaml@v'"$version"'#g' README.md
+sed -E -i '' -e 's#^    uses: kare/github/\.github/workflows/(go-pkg-ci|go-release)\.yaml@v.*$#    uses: kare/github/.github/workflows/\1.yaml@v'"$version"'#g' README.md
 git add README.md
 git commit --message="docs: update example version to $version in README.md"
